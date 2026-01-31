@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS Game Hub - Play Online Games</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --dark: #0f172a;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --success: #22c55e;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: var(--light);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: float 20s infinite linear;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100px) translateX(100px); opacity: 0; }
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        /* Header Styles */
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(16, 185, 129, 0.1));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 15px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            color: #cbd5e1;
+            max-width: 600px;
+            margin: 0 auto 25px;
+            line-height: 1.6;
+        }
+        
+        .aws-badge {
+            display: inline-block;
+            background: linear-gradient(45deg, #ff9900, #ffd700);
+            color: #232f3e;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 0 8px 25px rgba(255, 153, 0, 0.3);
+            animation: badgePulse 2s infinite;
+            margin-top: 20px;
+        }
+        
+        @keyframes badgePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        /* Games Grid */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 60px;
+        }
+        
+        .game-card {
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+        
+        .game-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+        
+        .game-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--accent);
+            color: var(--dark);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            z-index: 3;
+        }
+        
+        .game-image {
+            height: 200px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .game-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+        
+        .game-card:hover .game-image img {
+            transform: scale(1.1);
+        }
+        
+        .game-content {
+            padding: 25px;
+        }
+        
+        .game-title {
+            font-size: 1.8rem;
+            color: var(--light);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .game-description {
+            color: #94a3b8;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+        
+        .game-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .feature-tag {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--secondary);
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        
+        .game-actions {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            justify-content: center;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        /* AWS Info Section */
+        .aws-info {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255, 153, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .aws-info::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ff9900, #ffd700);
+        }
+        
+        .aws-info h2 {
+            color: #ff9900;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+        
+        .aws-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .aws-stat {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 153, 0, 0.1);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 153, 0, 0.2);
+        }
+        
+        .aws-stat i {
+            font-size: 2.5rem;
+            color: #ff9900;
+            margin-bottom: 15px;
+        }
+        
+        .aws-stat h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            border-top: 1px solid rgba(99, 102, 241, 0.2);
+            margin-top: 60px;
+            color: #94a3b8;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .footer-links a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .footer-links a:hover {
+            color: var(--secondary);
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: var(--dark);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            border: 2px solid var(--primary);
+            position: relative;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: var(--light);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .games-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .game-actions {
+                flex-direction: column;
+            }
+            
+            .aws-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-links {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+        
+        /* Game Preview Images */
+        .game-preview {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .preview-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, rgba(15, 23, 42, 0.9));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .game-card:hover .preview-overlay {
+            opacity: 1;
+        }
+        
+        .play-button {
+            background: var(--success);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+        
+        .game-card:hover .play-button {
+            transform: translateY(0);
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Background Particles -->
+    <div class="particles" id="particles"></div>
+    
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🎮 Game Hub</h1>
+            <p>Play amazing browser games. All games run directly in your browser with no downloads required!</p>
+            <div class="aws-badge">
+                <i class="fab fa-aws"></i> POWERED BY AWS EC2
+            </div>
+        </header>
+        
+       <!-- Games Grid -->
+<section class="games-grid" id="gamesGrid">
+    <!-- Game 1: Click the Target -->
+    <div class="game-card">
+        <!-- THUMBNAIL SECTION ADDED HERE -->
+        <div class="game-image">
+            <img src="clicker.jpeg" 
+                 alt="Click the Target Game" class="game-thumbnail">
+            <div class="preview-overlay">
+                <a href="click.html" class="play-button">
+                    <i class="fas fa-play"></i> PLAY NOW
+                </a>
+            </div>
+            <div class="game-badge">Most Popular</div>
+        </div>
+        <!-- END THUMBNAIL SECTION -->
+        
+        <div class="game-content">
+            <h2 class="game-title">
+                <i class="fas fa-crosshairs"></i> Click the Target
+            </h2>
+            <p class="game-description">
+                Test your reflexes! Click the moving target as many times as possible before time runs out. 
+                The target gets faster as your score increases!
+            </p>
+            
+            <div class="game-features">
+                <span class="feature-tag">🎯 Reflex Training</span>
+                <span class="feature-tag">⚡ Fast-Paced</span>
+                <span class="feature-tag">📊 Score Tracking</span>
+                <span class="feature-tag">📱 Mobile Friendly</span>
+            </div>
+            
+            <div class="game-stats">
+                <div class="stat">
+                    <div class="stat-value">4.8</div>
+                    <div class="stat-label">Rating</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">50K+</div>
+                    <div class="stat-label">Plays</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">30s</div>
+                    <div class="stat-label">Per Game</div>
+                </div>
+            </div>
+            
+            <div class="game-actions">
+                <a href="click.html" class="btn btn-primary">
+                    <i class="fas fa-play-circle"></i> Play Game
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game 2: Space Defender -->
+    <div class="game-card">
+        <!-- THUMBNAIL SECTION ADDED HERE -->
+        <div class="game-image">
+            <img src="space.jpeg" 
+                 alt="Space Defender Game" class="game-thumbnail">
+            <div class="preview-overlay">
+                <a href="space.html" class="play-button">
+                    <i class="fas fa-play"></i> PLAY NOW
+                </a>
+            </div>
+            <div class="game-badge">New</div>
+        </div>
+        <!-- END THUMBNAIL SECTION -->
+        
+        <div class="game-content">
+            <h2 class="game-title">
+                <i class="fas fa-space-shuttle"></i> Space Defender
+            </h2>
+            <p class="game-description">
+                Defend Earth from alien invaders. 
+                Destroy enemy ships while dodging their attacks. Multiple levels with increasing difficulty.
+            </p>
+            
+            <div class="game-features">
+                <span class="feature-tag">🚀 Space Theme</span>
+                <span class="feature-tag">🎮 Classic Arcade</span>
+                <span class="feature-tag">📈 Progressive Difficulty</span>
+                <span class="feature-tag">🌟 Visual Effects</span>
+            </div>
+            
+            <div class="game-stats">
+                <div class="stat">
+                    <div class="stat-value">4.6</div>
+                    <div class="stat-label">Rating</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">25K+</div>
+                    <div class="stat-label">Plays</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">∞</div>
+                    <div class="stat-label">Endless</div>
+                </div>
+            </div>
+            
+            <div class="game-actions">
+                <a class="btn btn-primary" href="space.html">
+                    <i class="fas fa-play-circle"></i> Play Game
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game 3: Jumpy Bird -->
+    <div class="game-card">
+        <!-- THUMBNAIL SECTION ADDED HERE -->
+        <div class="game-image">
+            <img src="bird.jpg" 
+                 alt="Jumpy Bird Game" class="game-thumbnail">
+            <div class="preview-overlay">
+                <a href="bird.html" class="play-button">
+                    <i class="fas fa-play"></i> PLAY NOW
+                </a>
+            </div>
+            <div class="game-badge">Addictive</div>
+        </div>
+        <!-- END THUMBNAIL SECTION -->
+        
+        <div class="game-content">
+            <h2 class="game-title">
+                <i class="fas fa-dove"></i> Jumpy Bird
+            </h2>
+            <p class="game-description">
+                Flappy Bird-style challenge! Navigate through pipes without hitting them. 
+                Simple controls but incredibly addictive gameplay with local high score tracking.
+            </p>
+            
+            <div class="game-features">
+                <span class="feature-tag">🐦 One-Tap Game</span>
+                <span class="feature-tag">🏆 High Scores</span>
+                <span class="feature-tag">⚡ Quick Games</span>
+                <span class="feature-tag">📱 Perfect for Mobile</span>
+            </div>
+            
+            <div class="game-stats">
+                <div class="stat">
+                    <div class="stat-value">4.7</div>
+                    <div class="stat-label">Rating</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">75K+</div>
+                    <div class="stat-label">Plays</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">2m</div>
+                    <div class="stat-label">Avg. Session</div>
+                </div>
+            </div>
+            
+            <div class="game-actions">
+                <a class="btn btn-primary" href="bird.html" >
+                    <i class="fas fa-play-circle"></i> Play Game
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game 4: Maze Runner 3D -->
+    <div class="game-card">
+        <!-- THUMBNAIL SECTION ADDED HERE -->
+        <div class="game-image">
+            <img src="maze.jpeg" 
+                 alt="Maze Runner 3D Game" class="game-thumbnail">
+            <div class="preview-overlay">
+                <a href="mazerunner.html" class="play-button">
+                    <i class="fas fa-play"></i> PLAY NOW
+                </a>
+            </div>
+            <div class="game-badge">3D Experience</div>
+        </div>
+        <!-- END THUMBNAIL SECTION -->
+        
+        <div class="game-content">
+            <h2 class="game-title">
+                <i class="fas fa-chess-board"></i> Maze Runner 3D
+            </h2>
+            <p class="game-description">
+                Navigate through procedurally generated 3D mazes! Toggle between 3D raycasting view and 2D top-down view.
+                Find the exit before time runs out!
+            </p>
+            
+            <div class="game-features">
+                <span class="feature-tag">🎮 3D Graphics</span>
+                <span class="feature-tag">🌀 Procedural Mazes</span>
+                <span class="feature-tag">👁️ Dual View</span>
+                <span class="feature-tag">🏃‍♂️ Fast-Paced</span>
+            </div>
+            
+            <div class="game-stats">
+                <div class="stat">
+                    <div class="stat-value">4.9</div>
+                    <div class="stat-label">Rating</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">15K+</div>
+                    <div class="stat-label">Plays</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">5m</div>
+                    <div class="stat-label">Avg. Play</div>
+                </div>
+            </div>
+            
+            <div class="game-actions">
+                <a href="mazerunner.html" class="btn btn-primary" >
+                    <i class="fas fa-play-circle"></i> Play Game
+                </a>
+            </div>
+        </div>
+    </div>
+        <!-- Game 5: Cyber Snake -->
+    <div class="game-card">
+        <!-- THUMBNAIL SECTION ADDED HERE -->
+        
+        <div class="game-card">
+    <div class="game-image">
+        <img src="snake.jpeg" 
+             alt="Snake Game" class="game-thumbnail">
+        <div class="preview-overlay">
+            <a href="snake.html" class="play-button">
+                <i class="fas fa-play"></i> PLAY NOW
+            </a>
+        </div>
+        <div class="game-badge">Classic</div>
+    </div>
+    
+    <div class="game-content">
+        <h2 class="game-title">
+            <i class="fas fa-snake"></i> Cyber Snake
+        </h2>
+        <p class="game-description">
+            Classic snake game with a cyberpunk twist! Navigate the neon snake through the grid, 
+            eat glowing energy bits to grow longer, and avoid crashing into walls or yourself. 
+            Speed increases as you progress - how long can you survive?
+        </p>
+        
+        <div class="game-features">
+            <span class="feature-tag">🐍 Classic Gameplay</span>
+            <span class="feature-tag">⚡ Increasing Speed</span>
+            <span class="feature-tag">🏆 High Score</span>
+            <span class="feature-tag">🎮 Simple Controls</span>
+        </div>
+        
+        <div class="game-stats">
+            <div class="stat">
+                <div class="stat-value">4.5</div>
+                <div class="stat-label">Rating</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">35K+</div>
+                <div class="stat-label">Plays</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">5m</div>
+                <div class="stat-label">Avg Play</div>
+            </div>
+        </div>
+        
+        <div class="game-actions">
+            <a href="snake.html" class="btn btn-primary">
+                <i class="fas fa-play-circle"></i> Play Game
+            </a>
+        </div>
+    </div>
+</div>
+ <!-- END THUMBNAIL SECTION -->
+</section>
+        
+        <!-- AWS Info Section -->
+        <section class="aws-info">
+            <h2><i class="fab fa-aws"></i> Powered by AWS EC2</h2>
+            <p>All games are deployed on Amazon Web Services Elastic Compute Cloud (EC2) instances, ensuring:</p>
+            
+            <div class="aws-stats">
+                <div class="aws-stat">
+                    <i class="fas fa-bolt"></i>
+                    <h3>High Performance</h3>
+                    <p>60 FPS gameplay with minimal latency</p>
+                </div>
+                <div class="aws-stat">
+                    <i class="fas fa-expand-arrows-alt"></i>
+                    <h3>Auto Scaling</h3>
+                    <p>Handles thousands of concurrent players</p>
+                </div>
+                <div class="aws-stat">
+                    <i class="fas fa-shield-alt"></i>
+                    <h3>99.9% Uptime</h3>
+                    <p>Enterprise-grade reliability</p>
+                </div>
+                <div class="aws-stat">
+                    <i class="fas fa-globe"></i>
+                    <h3>Global Access</h3>
+                    <p>Available worldwide 24/7</p>
+                </div>
+            </div>
+            
+            <div style="margin-top: 30px; text-align: center;">
+                <button class="btn btn-primary" onclick="showDeploymentGuide()" style="padding: 15px 30px;">
+                    <i class="fas fa-cloud-upload-alt"></i> View Deployment Guide
+                </button>
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🎮 AWS Game Hub | All games run in browser with no downloads required</p>
+            <p>Deployed on AWS EC2 using NGINX web server</p>
+            <div class="footer-links">
+                <a href="#"><i class="fas fa-code"></i> View Source</a>
+                <a href="#" onclick="showDeploymentGuide()"><i class="fas fa-server"></i> EC2 Setup</a>
+                <a href="#" onclick="showContact()"><i class="fas fa-envelope"></i> Contact</a>
+            </div>
+            <p style="margin-top: 20px; font-size: 0.9rem; color: #64748b;">
+                © 2024 AWS Game Hub. All games are free to play.
+            </p>
+        </footer>
+    </div>
+    
+    <!-- Game Info Modal -->
+    <div class="modal" id="gameModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <h2 id="modalTitle">Game Title</h2>
+            <div id="modalContent">
+                <!-- Dynamic content will go here -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Create background particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 15) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        // Game data
+        const games = {
+            target: {
+                title: "Click the Target",
+                description: "A fast-paced reflex testing game where you click on a moving target to score points.",
+                features: [
+                    "Reflex training game",
+                    "Increasing difficulty",
+                    "Score tracking",
+                    "30-second gameplay",
+                    "Mobile compatible"
+                ],
+                controls: "Click or tap on the target",
+                highScore: localStorage.getItem('targetHighScore') || "0",
+                file: "click-target.html"
+            },
+            space: {
+                title: "Space Defender",
+                description: "Classic arcade space shooter. Defend Earth from alien invaders across multiple levels.",
+                features: [
+                    "Space shooter gameplay",
+                    "Multiple enemy types",
+                    "Progressive difficulty",
+                    "Visual effects",
+                    "Score system"
+                ],
+                controls: "Arrow keys to move, Space to shoot",
+                highScore: localStorage.getItem('spaceHighScore') || "0",
+                file: "space-defender.html"
+            },
+            bird: {
+                title: "Jumpy Bird",
+                description: "Addictive flappy bird-style game. Navigate through pipes without hitting them.",
+                features: [
+                    "One-tap controls",
+                    "Local high scores",
+                    "Increasing speed",
+                    "Simple gameplay",
+                    "Perfect for short sessions"
+                ],
+                controls: "Space or click to flap",
+                highScore: localStorage.getItem('birdHighScore') || "0",
+                file: "jumpy-bird.html"
+            },
+            maze: {
+                title: "Maze Runner 3D",
+                description: "3D maze navigation game with raycasting graphics and procedural generation.",
+                features: [
+                    "3D raycasting engine",
+                    "Procedural mazes",
+                    "Dual view mode",
+                    "Minimap",
+                    "Time-based scoring"
+                ],
+                controls: "WASD to move, M for minimap, V to toggle view",
+                highScore: localStorage.getItem('mazeHighScore') || "0",
+                file: "maze-runner.html"
+            }
+        };
+        
+        // Play game function
+        function playGame(gameId) {
+            const game = games[gameId];
+            if (game && game.file) {
+                // In a real scenario, this would redirect to the game page
+                // For demo purposes, we'll show a message
+                showModal(
+                    `Launching ${game.title}`,
+                    `<p>This would normally redirect to: <code>/${game.file}</code></p>
+                     <p>In a real deployment, each game would be in its own HTML file.</p>
+                     <p><strong>Current High Score:</strong> ${game.highScore}</p>
+                     <button class="btn btn-primary" style="margin-top: 20px;" onclick="simulateGame('${gameId}')">
+                         <i class="fas fa-play"></i> Simulate Game Launch
+                     </button>`
+                );
+            }
+        }
+        
+        // Show game info
+        function showInfo(gameId) {
+            const game = games[gameId];
+            if (game) {
+                const featuresHTML = game.features.map(f => `<li>${f}</li>`).join('');
+                showModal(
+                    game.title,
+                    `<p>${game.description}</p>
+                     <h3 style="margin-top: 20px; color: var(--primary);">🎮 Features:</h3>
+                     <ul style="margin: 10px 0 20px 20px; color: #cbd5e1;">
+                         ${featuresHTML}
+                     </ul>
+                     <h3 style="margin-top: 20px; color: var(--primary);">🎯 Controls:</h3>
+                     <p>${game.controls}</p>
+                     <h3 style="margin-top: 20px; color: var(--primary);">🏆 High Score:</h3>
+                     <p style="font-size: 1.5rem; color: var(--secondary); font-weight: bold;">
+                         ${game.highScore}
+                     </p>
+                     <div style="display: flex; gap: 10px; margin-top: 25px;">
+                         <button class="btn btn-primary" onclick="playGame('${gameId}')">
+                             <i class="fas fa-play"></i> Play Now
+                         </button>
+                         <button class="btn btn-secondary" onclick="closeModal()">
+                             <i class="fas fa-times"></i> Close
+                         </button>
+                     </div>`
+                );
+            }
+        }
+        
+        // Show deployment guide
+        function showDeploymentGuide() {
+            showModal(
+                "AWS EC2 Deployment Guide",
+                `<h3>Step-by-Step Deployment:</h3>
+                 <ol style="margin: 15px 0 20px 20px; color: #cbd5e1;">
+                     <li>Launch an EC2 instance (t2.micro for free tier)</li>
+                     <li>Install NGINX: <code>sudo yum install nginx -y</code></li>
+                     <li>Create directory: <code>sudo mkdir -p /var/www/games</code></li>
+                     <li>Upload game HTML files</li>
+                     <li>Configure NGINX to serve the games</li>
+                     <li>Open port 80 in security group</li>
+                     <li>Access at: http://YOUR_EC2_IP</li>
+                 </ol>
+                 
+                 <h3>Quick Deploy Script:</h3>
+                 <pre style="background: #1e293b; padding: 15px; border-radius: 8px; overflow-x: auto; color: #88ffcc; margin: 15px 0;">
+#!/bin/bash
+# Deploy all games to EC2
+GAMES_DIR="/var/www/games"
+sudo mkdir -p $GAMES_DIR
+sudo cp *.html $GAMES_DIR/
+sudo chown -R nginx:nginx $GAMES_DIR
+sudo systemctl restart nginx</pre>
+                 
+                 <div style="margin-top: 25px;">
+                     <button class="btn btn-secondary" onclick="closeModal()">
+                         <i class="fas fa-times"></i> Close
+                     </button>
+                 </div>`
+            );
+        }
+        
+        // Show contact info
+        function showContact() {
+            showModal(
+                "Contact & Support",
+                `<p>For questions or support regarding the AWS Game Hub:</p>
+                 <div style="margin: 20px 0;">
+                     <p><i class="fas fa-envelope"></i> Email: games@awshub.example.com</p>
+                     <p><i class="fab fa-github"></i> GitHub: github.com/aws-game-hub</p>
+                     <p><i class="fas fa-server"></i> Hosted on: AWS EC2 with NGINX</p>
+                 </div>
+                 
+                 <h3>Technical Details:</h3>
+                 <ul style="margin: 10px 0 20px 20px; color: #cbd5e1;">
+                     <li>All games: Pure HTML/CSS/JavaScript</li>
+                     <li>No frameworks or libraries required</li>
+                     <li>Single file per game</li>
+                     <li>Works on all modern browsers</li>
+                     <li>Mobile responsive design</li>
+                 </ul>
+                 
+                 <div style="margin-top: 25px;">
+                     <button class="btn btn-secondary" onclick="closeModal()">
+                         <i class="fas fa-times"></i> Close
+                     </button>
+                 </div>`
+            );
+        }
+        
+        // Simulate game launch (for demo)
+        function simulateGame(gameId) {
+            const game = games[gameId];
+            const modalContent = document.getElementById('modalContent');
+            
+            // Show loading simulation
+            modalContent.innerHTML = `
+                <div style="text-align: center;">
+                    <div style="font-size: 4rem; color: var(--secondary); margin: 20px 0;">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </div>
+                    <h3>Loading ${game.title}...</h3>
+                    <p>Simulating game launch on AWS EC2</p>
+                    <div style="background: #1e293b; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                        <p style="color: #88ffcc; font-family: monospace;">
+                            $ Starting game server...<br>
+                            $ Loading assets...<br>
+                            $ Establishing connection...<br>
+                            $ Game ready!
+                        </p>
+                    </div>
+                </div>
+            `;
+            
+            // After delay, show game screen
+            setTimeout(() => {
+                modalContent.innerHTML = `
+                    <div style="text-align: center;">
+                        <h3 style="color: var(--success);">🎮 ${game.title} Ready!</h3>
+                        <p>Game would now be playable in full screen.</p>
+                        
+                        <div style="background: #1e293b; padding: 20px; border-radius: 10px; margin: 20px 0; text-align: left;">
+                            <h4>📊 Game Stats:</h4>
+                            <p>High Score: ${game.highScore}</p>
+                            <p>Players Today: ${Math.floor(Math.random() * 1000) + 500}</p>
+                            <p>Server: AWS EC2 (us-east-1)</p>
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px; justify-content: center; margin-top: 25px;">
+                            <button class="btn btn-primary" onclick="playGame('${gameId}')">
+                                <i class="fas fa-redo"></i> Play Again
+                            </button>
+                            <button class="btn btn-secondary" onclick="closeModal()">
+                                <i class="fas fa-home"></i> Back to Hub
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }, 2000);
+        }
+        
+        // Modal functions
+        function showModal(title, content) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('gameModal').style.display = 'flex';
+        }
+        
+        function closeModal() {
+            document.getElementById('gameModal').style.display = 'none';
+        }
+        
+        // Close modal on outside click
+        window.onclick = function(event) {
+            const modal = document.getElementById('gameModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            createParticles();
+            
+            // Update high scores from localStorage
+            updateHighScores();
+            
+            console.log("🎮 AWS Game Hub Loaded");
+            console.log("🚀 Ready to deploy on EC2!");
+            console.log("📁 Games available: 4");
+        });
+        
+        function updateHighScores() {
+            // This would update high scores from localStorage
+            // For demo, we'll use static data
+        }
+        
+        // Add some interactivity to cards
+        document.querySelectorAll('.game-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-10px)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+            });
+        });
+    </script>
+</body>
+</html>

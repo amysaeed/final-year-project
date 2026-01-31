@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maze Runner - 3D Web Game | AWS EC2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(15, 25, 35, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border: 2px solid #00ff88;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #00ff88, transparent);
+            animation: scan 3s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(0, 255, 136, 0.3);
+            position: relative;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(45deg, #00ff88, #00ccff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+            letter-spacing: 2px;
+        }
+        
+        .subtitle {
+            color: #88ffcc;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .aws-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(45deg, #ff9900, #ffd700);
+            color: #232f3e;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 15px rgba(255, 153, 0, 0.3);
+            animation: badgePulse 2s infinite;
+        }
+        
+        @keyframes badgePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .game-info {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .info-card {
+            background: rgba(20, 40, 60, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+        }
+        
+        .info-card:hover {
+            transform: translateY(-5px);
+            border-color: #00ff88;
+            box-shadow: 0 8px 25px rgba(0, 255, 136, 0.2);
+        }
+        
+        .info-label {
+            font-size: 0.9rem;
+            color: #88aacc;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .info-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+        
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .maze-container {
+            position: relative;
+            background: rgba(10, 20, 30, 0.8);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #00aaff;
+            box-shadow: 0 0 30px rgba(0, 170, 255, 0.2);
+            min-height: 500px;
+        }
+        
+        #mazeCanvas {
+            display: block;
+            width: 100%;
+            height: 500px;
+            background: #0a141e;
+        }
+        
+        .controls-panel {
+            background: rgba(20, 40, 60, 0.8);
+            border-radius: 10px;
+            padding: 25px;
+            border: 2px solid rgba(0, 255, 136, 0.3);
+        }
+        
+        .controls-title {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+        
+        .control-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #00ff88, #00ccaa);
+            color: #002233;
+        }
+        
+        .reset-btn {
+            background: linear-gradient(45deg, #ff3366, #ff6699);
+            color: white;
+        }
+        
+        .view-btn {
+            background: linear-gradient(45deg, #3366ff, #6699ff);
+            color: white;
+            grid-column: span 2;
+        }
+        
+        .direction-controls {
+            background: rgba(30, 50, 70, 0.6);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .direction-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 200px;
+            margin: 0 auto;
+        }
+        
+        .dir-btn {
+            aspect-ratio: 1;
+            background: rgba(0, 170, 255, 0.2);
+            border: 2px solid #00aaff;
+            border-radius: 8px;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .dir-btn:hover {
+            background: rgba(0, 170, 255, 0.4);
+            transform: scale(1.1);
+        }
+        
+        .dir-btn:active {
+            transform: scale(0.95);
+        }
+        
+        #upBtn { grid-column: 2; }
+        #leftBtn { grid-column: 1; grid-row: 2; }
+        #downBtn { grid-column: 2; grid-row: 2; }
+        #rightBtn { grid-column: 3; grid-row: 2; }
+        
+        .instructions {
+            background: rgba(30, 50, 70, 0.6);
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #00ff88;
+        }
+        
+        .instructions h3 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        .instruction-item {
+            color: #aaccff;
+            margin-bottom: 10px;
+            padding-left: 10px;
+            border-left: 2px solid rgba(0, 170, 255, 0.3);
+        }
+        
+        .key {
+            display: inline-block;
+            background: rgba(0, 170, 255, 0.2);
+            color: #00ff88;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 0 5px;
+            font-family: monospace;
+            border: 1px solid #00aaff;
+        }
+        
+        .game-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 20, 30, 0.95);
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid #00ff88;
+            display: none;
+            z-index: 100;
+            box-shadow: 0 0 50px rgba(0, 255, 136, 0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .message-title {
+            font-size: 2.5rem;
+            color: #00ff88;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+        
+        .message-text {
+            color: #88ffcc;
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+        
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: #00ff88;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ff88;
+            animation: float 3s infinite linear;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); opacity: 0; }
+            50% { transform: translate(20px, 20px); opacity: 1; }
+        }
+        
+        .minimap {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            z-index: 10;
+            display: none;
+        }
+        
+        .performance {
+            text-align: center;
+            margin-top: 20px;
+            color: #88aacc;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .game-info {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .control-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .view-btn {
+                grid-column: span 1;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .aws-badge {
+                position: relative;
+                top: 0;
+                right: 0;
+                margin-top: 10px;
+                display: inline-block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="aws-badge">⚡ AWS EC2 DEPLOYED</div>
+        
+        <div class="header">
+            <h1>MAZE RUNNER 3D</h1>
+            <div class="subtitle">Navigate the maze, find the exit, escape!</div>
+        </div>
+        
+        <div class="game-info">
+            <div class="info-card">
+                <div class="info-label">Time</div>
+                <div id="time" class="info-value">00:00</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Steps</div>
+                <div id="steps" class="info-value">0</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Level</div>
+                <div id="level" class="info-value">1</div>
+            </div>
+            <div class="info-card">
+                <div class="info-label">Score</div>
+                <div id="score" class="info-value">0</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="maze-container">
+                <canvas id="mazeCanvas" width="800" height="500"></canvas>
+                <canvas class="minimap" id="minimap" width="150" height="150"></canvas>
+                <div class="particles" id="particles"></div>
+                
+                <div class="game-message" id="gameMessage">
+                    <div class="message-title" id="messageTitle">MAZE COMPLETE!</div>
+                    <div class="message-text">
+                        You escaped in <span id="finalTime">00:00</span><br>
+                        Steps: <span id="finalSteps">0</span><br>
+                        Score: <span id="finalScore">0</span>
+                    </div>
+                    <button class="btn start-btn" id="nextLevelBtn">▶️ NEXT LEVEL</button>
+                </div>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="controls-title">🎮 CONTROLS</div>
+                
+                <div class="control-buttons">
+                    <button class="btn start-btn" id="startBtn">
+                        <span>🚀</span> START GAME
+                    </button>
+                    <button class="btn reset-btn" id="resetBtn" disabled>
+                        <span>🔄</span> RESET
+                    </button>
+                    <button class="btn view-btn" id="viewToggleBtn">
+                        <span>👁️</span> TOGGLE 3D/2D
+                    </button>
+                </div>
+                
+                <div class="direction-controls">
+                    <div class="direction-grid">
+                        <button class="dir-btn" id="upBtn">↑</button>
+                        <button class="dir-btn" id="leftBtn">←</button>
+                        <button class="dir-btn" id="downBtn">↓</button>
+                        <button class="dir-btn" id="rightBtn">→</button>
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    <h3>📖 HOW TO PLAY</h3>
+                    <div class="instruction-item">
+                        Use <span class="key">WASD</span> or <span class="key">ARROWS</span> to move
+                    </div>
+                    <div class="instruction-item">
+                        Find the <span style="color:#00ff88">green exit</span> to complete level
+                    </div>
+                    <div class="instruction-item">
+                        Avoid hitting walls - each collision costs points
+                    </div>
+                    <div class="instruction-item">
+                        Press <span class="key">M</span> to toggle minimap
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="performance">
+            ⚡ Running on AWS EC2 | 🎮 60 FPS | 🔧 Pure JavaScript
+        </div>
+    </div>
+
+    <script>
+        // ========== GAME CONFIGURATION ==========
+        const canvas = document.getElementById('mazeCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Game state
+        let gameRunning = false;
+        let gameTime = 0;
+        let steps = 0;
+        let level = 1;
+        let score = 1000;
+        let is3DView = true;
+        let timerInterval = null;
+        
+        // Maze settings
+        const MAZE_SIZE = 15;
+        const CELL_SIZE = 40;
+        
+        // Player settings
+        let player = {
+            x: 1.5,
+            y: 1.5,
+            direction: 0, // radians
+            fov: Math.PI / 3,
+            speed: 0.08
+        };
+        
+        // Maze array - simplified representation
+        // Each cell: [top, right, bottom, left] walls (true = wall exists)
+        let maze = [];
+        
+        // ========== GAME INITIALIZATION ==========
+        function initGame() {
+            console.log("Initializing game...");
+            
+            // Reset stats
+            gameTime = 0;
+            steps = 0;
+            score = 1000 + (level * 500);
+            
+            // Generate new maze
+            generateSimpleMaze();
+            
+            // Place player at start
+            player.x = 1.5;
+            player.y = 1.5;
+            player.direction = 0;
+            
+            // Update display
+            updateDisplay();
+            
+            // Create particles
+            createParticles();
+            
+            // Draw initial view
+            drawGame();
+            
+            console.log("Game initialized successfully!");
+        }
+        
+        // ========== MAZE GENERATION (SIMPLIFIED) ==========
+        function generateSimpleMaze() {
+            console.log("Generating maze...");
+            maze = [];
+            
+            // Initialize with all walls
+            for (let y = 0; y < MAZE_SIZE; y++) {
+                maze[y] = [];
+                for (let x = 0; x < MAZE_SIZE; x++) {
+                    maze[y][x] = {
+                        top: true,
+                        right: true,
+                        bottom: true,
+                        left: true,
+                        visited: false
+                    };
+                }
+            }
+            
+            // Create a simple maze pattern (grid with some openings)
+            for (let y = 0; y < MAZE_SIZE; y++) {
+                for (let x = 0; x < MAZE_SIZE; x++) {
+                    // Create horizontal passages on odd rows
+                    if (y % 2 === 1 && x < MAZE_SIZE - 1) {
+                        maze[y][x].right = false;
+                        maze[y][x + 1].left = false;
+                    }
+                    
+                    // Create vertical passages on odd columns
+                    if (x % 2 === 1 && y < MAZE_SIZE - 1) {
+                        maze[y][x].bottom = false;
+                        maze[y + 1][x].top = false;
+                    }
+                    
+                    // Create entrance
+                    if (x === 1 && y === 1) {
+                        maze[y][x].left = false;
+                    }
+                    
+                    // Create exit (right side)
+                    if (x === MAZE_SIZE - 2 && y === MAZE_SIZE - 2) {
+                        maze[y][x].right = false;
+                    }
+                }
+            }
+            
+            // Ensure entrance and exit are open
+            maze[1][0].right = false; // Entrance from left
+            maze[MAZE_SIZE-2][MAZE_SIZE-1].left = false; // Exit to right
+            
+            console.log("Maze generated!");
+        }
+        
+        // ========== 3D RAYCASTING RENDER ==========
+        function draw3DView() {
+            // Clear canvas with dark background
+            ctx.fillStyle = '#0a141e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw ceiling (darker)
+            ctx.fillStyle = '#112233';
+            ctx.fillRect(0, 0, canvas.width, canvas.height / 2);
+            
+            // Draw floor (lighter)
+            const floorGradient = ctx.createLinearGradient(0, canvas.height/2, 0, canvas.height);
+            floorGradient.addColorStop(0, '#223344');
+            floorGradient.addColorStop(1, '#334455');
+            ctx.fillStyle = floorGradient;
+            ctx.fillRect(0, canvas.height / 2, canvas.width, canvas.height / 2);
+            
+            // Simple raycasting (simplified for debugging)
+            const rayCount = 60;
+            const rayStep = canvas.width / rayCount;
+            
+            for (let i = 0; i < rayCount; i++) {
+                const rayAngle = player.direction - player.fov/2 + (i * player.fov / rayCount);
+                let distance = 0;
+                let hitWall = false;
+                
+                // Cast ray until hit wall or max distance
+                while (!hitWall && distance < 20) {
+                    distance += 0.1;
+                    const rayX = player.x + Math.cos(rayAngle) * distance;
+                    const rayY = player.y + Math.sin(rayAngle) * distance;
+                    
+                    // Check if ray is out of bounds or hits a wall
+                    const gridX = Math.floor(rayX);
+                    const gridY = Math.floor(rayY);
+                    
+                    if (gridX < 0 || gridX >= MAZE_SIZE || gridY < 0 || gridY >= MAZE_SIZE) {
+                        hitWall = true;
+                        distance = 20; // Max distance for sky
+                    } else {
+                        const cell = maze[gridY][gridX];
+                        const inCellX = rayX - gridX;
+                        const inCellY = rayY - gridY;
+                        
+                        // Simple wall collision check
+                        if ((inCellX < 0.1 && cell.left) || (inCellX > 0.9 && cell.right) ||
+                            (inCellY < 0.1 && cell.top) || (inCellY > 0.9 && cell.bottom)) {
+                            hitWall = true;
+                        }
+                    }
+                }
+                
+                // Calculate wall height
+                const wallHeight = Math.min(400, canvas.height / (distance + 0.001));
+                const wallTop = (canvas.height - wallHeight) / 2;
+                
+                // Determine wall color based on distance
+                const brightness = Math.max(50, Math.min(200, 255 / (distance * 2)));
+                ctx.fillStyle = `rgb(${brightness}, ${brightness}, ${brightness})`;
+                
+                // Draw wall slice
+                ctx.fillRect(i * rayStep, wallTop, rayStep + 1, wallHeight);
+            }
+            
+            drawHUD();
+        }
+        
+        // ========== 2D TOP-DOWN VIEW ==========
+        function draw2DView() {
+            // Clear canvas
+            ctx.fillStyle = '#0a141e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw maze walls
+            for (let y = 0; y < MAZE_SIZE; y++) {
+                for (let x = 0; x < MAZE_SIZE; x++) {
+                    const cell = maze[y][x];
+                    const cellX = x * CELL_SIZE;
+                    const cellY = y * CELL_SIZE;
+                    
+                    ctx.strokeStyle = '#00aaff';
+                    ctx.lineWidth = 2;
+                    
+                    // Draw top wall
+                    if (cell.top) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX, cellY);
+                        ctx.lineTo(cellX + CELL_SIZE, cellY);
+                        ctx.stroke();
+                    }
+                    
+                    // Draw right wall
+                    if (cell.right) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX + CELL_SIZE, cellY);
+                        ctx.lineTo(cellX + CELL_SIZE, cellY + CELL_SIZE);
+                        ctx.stroke();
+                    }
+                    
+                    // Draw bottom wall
+                    if (cell.bottom) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX, cellY + CELL_SIZE);
+                        ctx.lineTo(cellX + CELL_SIZE, cellY + CELL_SIZE);
+                        ctx.stroke();
+                    }
+                    
+                    // Draw left wall
+                    if (cell.left) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX, cellY);
+                        ctx.lineTo(cellX, cellY + CELL_SIZE);
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            // Draw exit (green square)
+            const exitX = (MAZE_SIZE - 2) * CELL_SIZE;
+            const exitY = (MAZE_SIZE - 2) * CELL_SIZE;
+            ctx.fillStyle = '#00ff88';
+            ctx.fillRect(exitX + CELL_SIZE/4, exitY + CELL_SIZE/4, CELL_SIZE/2, CELL_SIZE/2);
+            
+            // Draw player (red circle)
+            ctx.fillStyle = '#ff3366';
+            ctx.beginPath();
+            ctx.arc(player.x * CELL_SIZE, player.y * CELL_SIZE, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw player direction line
+            ctx.strokeStyle = '#ffcc00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(player.x * CELL_SIZE, player.y * CELL_SIZE);
+            ctx.lineTo(
+                player.x * CELL_SIZE + Math.cos(player.direction) * 20,
+                player.y * CELL_SIZE + Math.sin(player.direction) * 20
+            );
+            ctx.stroke();
+            
+            drawHUD();
+        }
+        
+        // ========== HUD DISPLAY ==========
+        function drawHUD() {
+            // Draw HUD background
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(10, 10, 250, 90);
+            ctx.strokeStyle = '#00ff88';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(10, 10, 250, 90);
+            
+            // Draw HUD text
+            ctx.font = 'bold 16px Arial';
+            ctx.fillStyle = '#00ff88';
+            ctx.fillText(`MAZE RUNNER 3D`, 20, 30);
+            ctx.fillText(`Level: ${level}  Time: ${formatTime(gameTime)}`, 20, 55);
+            ctx.fillText(`Steps: ${steps}  Score: ${score}`, 20, 80);
+            ctx.fillText(`View: ${is3DView ? '3D' : '2D'}`, 20, 105);
+        }
+        
+        // ========== MINIMAP ==========
+        function drawMinimap() {
+            const minimap = document.getElementById('minimap');
+            const minimapCtx = minimap.getContext('2d');
+            
+            // Clear minimap
+            minimapCtx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            minimapCtx.fillRect(0, 0, minimap.width, minimap.height);
+            
+            const scale = minimap.width / MAZE_SIZE;
+            
+            // Draw maze on minimap
+            minimapCtx.strokeStyle = '#00aaff';
+            minimapCtx.lineWidth = 1;
+            
+            for (let y = 0; y < MAZE_SIZE; y++) {
+                for (let x = 0; x < MAZE_SIZE; x++) {
+                    const cell = maze[y][x];
+                    
+                    if (cell.top) {
+                        minimapCtx.beginPath();
+                        minimapCtx.moveTo(x * scale, y * scale);
+                        minimapCtx.lineTo((x + 1) * scale, y * scale);
+                        minimapCtx.stroke();
+                    }
+                    if (cell.right) {
+                        minimapCtx.beginPath();
+                        minimapCtx.moveTo((x + 1) * scale, y * scale);
+                        minimapCtx.lineTo((x + 1) * scale, (y + 1) * scale);
+                        minimapCtx.stroke();
+                    }
+                    if (cell.bottom) {
+                        minimapCtx.beginPath();
+                        minimapCtx.moveTo(x * scale, (y + 1) * scale);
+                        minimapCtx.lineTo((x + 1) * scale, (y + 1) * scale);
+                        minimapCtx.stroke();
+                    }
+                    if (cell.left) {
+                        minimapCtx.beginPath();
+                        minimapCtx.moveTo(x * scale, y * scale);
+                        minimapCtx.lineTo(x * scale, (y + 1) * scale);
+                        minimapCtx.stroke();
+                    }
+                }
+            }
+            
+            // Draw exit on minimap
+            minimapCtx.fillStyle = '#00ff88';
+            minimapCtx.fillRect(
+                (MAZE_SIZE - 2) * scale + 2,
+                (MAZE_SIZE - 2) * scale + 2,
+                scale - 4,
+                scale - 4
+            );
+            
+            // Draw player on minimap
+            minimapCtx.fillStyle = '#ff3366';
+            minimapCtx.beginPath();
+            minimapCtx.arc(
+                player.x * scale,
+                player.y * scale,
+                3,
+                0,
+                Math.PI * 2
+            );
+            minimapCtx.fill();
+            
+            // Draw direction indicator
+            minimapCtx.strokeStyle = '#ffcc00';
+            minimapCtx.beginPath();
+            minimapCtx.moveTo(player.x * scale, player.y * scale);
+            minimapCtx.lineTo(
+                player.x * scale + Math.cos(player.direction) * 8,
+                player.y * scale + Math.sin(player.direction) * 8
+            );
+            minimapCtx.stroke();
+        }
+        
+        // ========== GAME LOGIC ==========
+        function drawGame() {
+            if (is3DView) {
+                draw3DView();
+            } else {
+                draw2DView();
+            }
+            
+            if (gameRunning) {
+                drawMinimap();
+            }
+        }
+        
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        function updateDisplay() {
+            document.getElementById('time').textContent = formatTime(gameTime);
+            document.getElementById('steps').textContent = steps;
+            document.getElementById('level').textContent = level;
+            document.getElementById('score').textContent = score;
+        }
+        
+        function canMoveTo(x, y) {
+            const gridX = Math.floor(x);
+            const gridY = Math.floor(y);
+            
+            // Check bounds
+            if (gridX < 0 || gridX >= MAZE_SIZE || gridY < 0 || gridY >= MAZE_SIZE) {
+                return false;
+            }
+            
+            const cell = maze[gridY][gridX];
+            const inCellX = x - gridX;
+            const inCellY = y - gridY;
+            
+            // Check walls with buffer to prevent sticking
+            if (inCellX < 0.15 && cell.left) return false;
+            if (inCellX > 0.85 && cell.right) return false;
+            if (inCellY < 0.15 && cell.top) return false;
+            if (inCellY > 0.85 && cell.bottom) return false;
+            
+            return true;
+        }
+        
+        function movePlayer(dx, dy) {
+            if (!gameRunning) return;
+            
+            const newX = player.x + dx;
+            const newY = player.y + dy;
+            
+            if (canMoveTo(newX, newY)) {
+                player.x = newX;
+                player.y = newY;
+                steps++;
+                score = Math.max(0, score - 1);
+                
+                // Check for exit
+                if (Math.floor(newX) === MAZE_SIZE - 2 && Math.floor(newY) === MAZE_SIZE - 2) {
+                    completeLevel();
+                }
+                
+                updateDisplay();
+                drawGame();
+            } else {
+                // Wall collision
+                score = Math.max(0, score - 5);
+                updateDisplay();
+            }
+        }
+        
+        function rotatePlayer(angle) {
+            if (!gameRunning) return;
+            player.direction += angle;
+            drawGame();
+        }
+        
+        function completeLevel() {
+            gameRunning = false;
+            clearInterval(timerInterval);
+            
+            // Calculate bonuses
+            const timeBonus = Math.max(0, 1000 - gameTime * 5);
+            const stepsBonus = Math.max(0, 500 - steps);
+            const levelBonus = level * 1000;
+            
+            score += timeBonus + stepsBonus + levelBonus;
+            
+            // Show completion message
+            document.getElementById('finalTime').textContent = formatTime(gameTime);
+            document.getElementById('finalSteps').textContent = steps;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('messageTitle').textContent = `LEVEL ${level} COMPLETE!`;
+            document.getElementById('gameMessage').style.display = 'block';
+            
+            updateDisplay();
+        }
+        
+        // ========== GAME CONTROL FUNCTIONS ==========
+        function startGame() {
+            if (gameRunning) return;
+            
+            console.log("Starting game...");
+            gameRunning = true;
+            
+            // Update UI
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('resetBtn').disabled = false;
+            document.getElementById('gameMessage').style.display = 'none';
+            
+            // Start timer
+            timerInterval = setInterval(() => {
+                gameTime++;
+                updateDisplay();
+            }, 1000);
+            
+            drawGame();
+            console.log("Game started!");
+        }
+        
+        function resetGame() {
+            console.log("Resetting game...");
+            gameRunning = false;
+            clearInterval(timerInterval);
+            
+            // Update UI
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('resetBtn').disabled = true;
+            document.getElementById('gameMessage').style.display = 'none';
+            
+            initGame();
+            console.log("Game reset!");
+        }
+        
+        function nextLevel() {
+            level++;
+            resetGame();
+            startGame();
+        }
+        
+        // ========== PARTICLE EFFECTS ==========
+        function createParticles() {
+            const container = document.getElementById('particles');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * 2}s`;
+                container.appendChild(particle);
+            }
+        }
+        
+        // ========== EVENT LISTENERS ==========
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning && e.key !== ' ') return;
+            
+            switch(e.key.toLowerCase()) {
+                case 'w':
+                case 'arrowup':
+                    movePlayer(Math.cos(player.direction) * player.speed, 
+                              Math.sin(player.direction) * player.speed);
+                    break;
+                case 's':
+                case 'arrowdown':
+                    movePlayer(-Math.cos(player.direction) * player.speed, 
+                              -Math.sin(player.direction) * player.speed);
+                    break;
+                case 'a':
+                case 'arrowleft':
+                    rotatePlayer(-Math.PI / 12);
+                    break;
+                case 'd':
+                case 'arrowright':
+                    rotatePlayer(Math.PI / 12);
+                    break;
+                case ' ':
+                    if (!gameRunning) startGame();
+                    break;
+                case 'm':
+                    const minimap = document.getElementById('minimap');
+                    minimap.style.display = minimap.style.display === 'none' ? 'block' : 'none';
+                    break;
+            }
+        });
+        
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('resetBtn').addEventListener('click', resetGame);
+        document.getElementById('nextLevelBtn').addEventListener('click', nextLevel);
+        document.getElementById('viewToggleBtn').addEventListener('click', () => {
+            is3DView = !is3DView;
+            drawGame();
+        });
+        
+        document.getElementById('upBtn').addEventListener('click', () => {
+            movePlayer(Math.cos(player.direction) * player.speed, 
+                      Math.sin(player.direction) * player.speed);
+        });
+        
+        document.getElementById('downBtn').addEventListener('click', () => {
+            movePlayer(-Math.cos(player.direction) * player.speed, 
+                      -Math.sin(player.direction) * player.speed);
+        });
+        
+        document.getElementById('leftBtn').addEventListener('click', () => {
+            rotatePlayer(-Math.PI / 12);
+        });
+        
+        document.getElementById('rightBtn').addEventListener('click', () => {
+            rotatePlayer(Math.PI / 12);
+        });
+        
+        // ========== INITIALIZE GAME ==========
+        console.log("Loading Maze Runner 3D...");
+        initGame();
+        
+        // Draw initial state
+        drawGame();
+        
+        console.log("🎮 Maze Runner 3D Ready!");
+        console.log("🏗️ Simple Maze Generation");
+        console.log("🎯 3D Raycasting + 2D Top-down View");
+        console.log("🚀 Press SPACE or click START to begin!");
+    </script>
+</body>
+</html>
